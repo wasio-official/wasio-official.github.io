@@ -89,6 +89,7 @@ function pbSetBusy(busy) {
 /** 所有动作按钮：下载（主）与打印（备选）；页面上缺哪个就跳过哪个 */
 const PB_BTN_IDS = [
   "pg-dl-q", "pg-dl-a", "pg-dl-both",
+  "pg-dl-mdtex",                     // 导出 MD/LaTeX 组包（mdexport.js 接管点击）
   "pg-print-q", "pg-print-a", "pg-print-both",
 ];
 

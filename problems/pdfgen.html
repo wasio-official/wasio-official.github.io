@@ -726,6 +726,8 @@ body.pg-capturing .pg-sheet * {
       <button class="btn btn-primary" id="pg-dl-q" type="button" disabled>下载题卷 PDF</button>
       <button class="btn" id="pg-dl-a" type="button" disabled>下载答案卷 PDF</button>
       <button class="btn" id="pg-dl-both" type="button" disabled>下载整份 PDF</button>
+      <button class="btn" id="pg-dl-mdtex" type="button" disabled
+              title="把当前组卷导成 zip：Markdown + XeLaTeX 源码 + 全部插图">导出 MD/LaTeX 组包</button>
     </div>
     <p class="pg-progress" id="pg-progress" hidden aria-live="polite"></p>
     <div class="pg-actions pg-actions-print">
@@ -736,6 +738,7 @@ body.pg-capturing .pg-sheet * {
     <p class="pg-note" id="pg-dl-note">
       「下载 PDF」在本机直接生成文件（每页是一张 2× 渲染的图片，文字不可选中）；
       「打印」仍保留，打印或另存出来的文字可选中、质量更高。
+      「导出 MD/LaTeX 组包」导出的是源码包（md + tex + 图片，zip），适合拿去继续编辑或投别的模板。
     </p>
   </section>
 
@@ -780,5 +783,7 @@ body.pg-capturing .pg-sheet * {
 <script src="assets/vendor/jspdf.umd.min.js"></script>
 <script src="assets/vendor/html2canvas.min.js"></script>
 <script src="assets/pdfbuild.js"></script>
+<!-- 导出 MD/LaTeX 组包：复用 pdfbuild 的取题/图片预处理，自己打 zip（无第三方依赖） -->
+<script src="assets/mdexport.js"></script>
 </body>
 </html>
