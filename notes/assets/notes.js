@@ -96,8 +96,21 @@
     });
 
     return s.replace(/\u0001M(\d+)\u0001/g, function (m, i) {
-      return "\\(" + stash[Number(i)] + "\\)";
+      return "\\(" + texEscape(stash[Number(i)]) + "\\)";
     });
+  }
+
+  /**
+   * 公式文本要塞进 innerHTML，必须先把 < > & 转义 —— 否则 `r<R`、`r>R`、
+   * `& r` 会被浏览器当成标签/实体的开头，标签后面的内容整段被吞掉
+   * （2026-12-13 实测：`\begin{cases} … & r<R \\ … & r>R` 直接少了一截）。
+   * MathJax 读的是 DOM 文本，实体会被还原，所以转义不影响排版。
+   */
+  function texEscape(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
   }
 
   /** [[目标#节]]：站内跳转；未上线的分册显示成灰链接（带说明） */
@@ -147,14 +160,14 @@
         flushPara();
         var oneLine = trimmed.match(/^\$\$([\s\S]+)\$\$$/);
         if (oneLine) {
-          out.push('<div class="math-display">\\[' + oneLine[1] + "\\]</div>");
+          out.push('<div class="math-display">\\[' + texEscape(oneLine[1]) + "\\]</div>");
           i++; continue;
         }
         var buf = [];
         i++;
         while (i < lines.length && !/^\$\$/.test(lines[i].trim())) { buf.push(lines[i]); i++; }
         i++;
-        out.push('<div class="math-display">\\[' + buf.join("\n") + "\\]</div>");
+        out.push('<div class="math-display">\\[' + texEscape(buf.join("\n")) + "\\]</div>");
         continue;
       }
 
@@ -340,7 +353,7 @@
     var html = renderBlocks(split.body.split("\n"), headings);
     var hidden = split.defs.length
       ? '<div class="tex-defs" aria-hidden="true">' +
-        split.defs.map(function (d) { return "\\[" + d + "\\]"; }).join("") + "</div>"
+        split.defs.map(function (d) { return "\\[" + texEscape(d) + "\\]"; }).join("") + "</div>"
       : "";
     return { html: hidden + html, toc: headings };
   }
