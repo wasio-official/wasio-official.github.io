@@ -235,6 +235,37 @@ a:hover { border-bottom-color: var(--link); }
 
 .nb-prose hr { border: 0; border-top: 1px solid var(--rule); margin: 2.2em 0; }
 
+/* 表格：细线表格，宽了横向滚动（不要撑破手机版心） */
+.table-wrap {
+  margin: 1.5em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.nb-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 15.5px;
+  line-height: 1.7;
+}
+.nb-table th,
+.nb-table td {
+  border-bottom: 1px solid var(--rule);
+  padding: 7px 13px;
+  text-align: left;
+  vertical-align: top;
+}
+.nb-table th {
+  font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  font-weight: 600;
+  font-size: 14.5px;
+  color: var(--ink-2);
+  border-bottom: 1.5px solid var(--rule-strong);
+  white-space: nowrap;
+}
+.nb-table tbody tr:last-child td { border-bottom: 0; }
+.nb-table mjx-container { max-width: none; }
+.nb-table .math-display { margin: 0; }
+
 /* callout：不铺底色，只留一道细线和小标签 */
 .callout {
   margin: 1.4em 0;

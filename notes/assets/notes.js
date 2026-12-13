@@ -225,6 +225,20 @@
         continue;
       }
 
+      // 表格：表头行 + 分隔行（| --- | :---: |）才算，避免把正文里的竖线当表格
+      if (/^\s*\|/.test(trimmed) && i + 1 < lines.length &&
+          /^\s*\|?[\s:|-]*-[\s:|-]*\|?\s*$/.test(lines[i + 1].trim()) &&
+          lines[i + 1].indexOf("|") >= 0) {
+        flushPara();
+        var tlines = [];
+        while (i < lines.length && /^\s*\|/.test(lines[i])) {
+          tlines.push(lines[i].trim());
+          i++;
+        }
+        out.push(renderTable(tlines));
+        continue;
+      }
+
       // 分隔线
       if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) { flushPara(); out.push("<hr>"); i++; continue; }
 
@@ -244,6 +258,54 @@
     }
     flushPara();
     return out.join("\n");
+  }
+
+  /**
+   * Markdown 表格（GFM）：| 表头 | … |  +  | --- | :--: |  +  若干行。
+   * 拆分单元格时先把 $…$ 公式和 `\|` 保护起来，否则公式里的 \|（范数）会把行切碎。
+   */
+  function splitRow(line) {
+    var stash = [];
+    var s = String(line).trim()
+      .replace(/\$[^$\n]*\$/g, function (m) { stash.push(m); return "\u0002T" + (stash.length - 1) + "\u0002"; })
+      .replace(/\\\|/g, "\u0003PIPE\u0003");
+    if (s.charAt(0) === "|") s = s.slice(1);
+    if (s.charAt(s.length - 1) === "|") s = s.slice(0, -1);
+
+    var cells = s.split("|").map(function (c) {
+      return c.replace(/\u0003PIPE\u0003/g, "|").trim();
+    });
+    return cells.map(function (c) {
+      return c.replace(/\u0002T(\d+)\u0002/g, function (m, k) { return stash[Number(k)]; });
+    });
+  }
+
+  function renderTable(lines) {
+    if (!lines.length) return "";
+    var head = splitRow(lines[0]);
+    var aligns = splitRow(lines[1] || "").map(function (c) {
+      var left = c.charAt(0) === ":";
+      var right = c.charAt(c.length - 1) === ":";
+      if (left && right) return "center";
+      if (right) return "right";
+      if (left) return "left";
+      return "";
+    });
+
+    function cell(tag, text, idx) {
+      var al = aligns[idx];
+      var style = al ? ' style="text-align:' + al + '"' : "";
+      return "<" + tag + style + ">" + renderInline(text) + "</" + tag + ">";
+    }
+
+    var bodyRows = lines.slice(2).map(function (row) {
+      var cells = splitRow(row);
+      return "<tr>" + cells.map(function (c, k) { return cell("td", c, k); }).join("") + "</tr>";
+    });
+
+    return '<div class="table-wrap"><table class="nb-table"><thead><tr>' +
+      head.map(function (c, k) { return cell("th", c, k); }).join("") +
+      "</tr></thead><tbody>" + bodyRows.join("") + "</tbody></table></div>";
   }
 
   /** 抽出「只含 \def 的公式块」：挪到隐藏容器，保住宏定义又不多出空行 */
