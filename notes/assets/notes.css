@@ -275,6 +275,14 @@ a:hover { border-bottom-color: var(--link); }
   letter-spacing: .18em;
   color: var(--ink-3);
   margin-bottom: 8px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.nb-toc-count {
+  letter-spacing: 0;
+  font-size: 11px;
+  color: var(--rule-strong);
 }
 .nb-toc ol { list-style: none; margin: 0; padding: 0; }
 .nb-toc li { margin: 2px 0; }
@@ -353,4 +361,15 @@ a:hover { border-bottom-color: var(--link); }
 
   .nb-layout { padding-bottom: 48px; }
   .nb-foot { padding: 18px 0 36px; font-size: 12px; }
+
+  /* 目录默认收起成一行「目录 13 节」，点一下展开 —— 十几节竖排会占掉大半屏 */
+  .nb-toc-title {
+    cursor: pointer;
+    justify-content: space-between;
+    padding: 2px 0;
+    margin-bottom: 0;
+    font-size: 12px;
+  }
+  .nb-toc .toc-list { display: none; padding-top: 10px; }
+  .nb-toc.is-open .toc-list { display: block; }
 }

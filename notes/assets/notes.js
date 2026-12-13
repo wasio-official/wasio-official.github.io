@@ -334,11 +334,26 @@
     if (!host) return;
     if (!toc.length) { host.hidden = true; return; }
     host.hidden = false;
-    host.innerHTML = '<div class="nb-toc-title">目录</div><ol class="toc-list">' +
+    host.innerHTML =
+      '<div class="nb-toc-title" role="button" tabindex="0">目录' +
+      '<span class="nb-toc-count">' + toc.length + " 节</span></div>" +
+      '<ol class="toc-list">' +
       toc.map(function (h) {
         return '<li class="toc-l' + Math.min(h.level, 4) + '"><a href="#' +
                encodeURIComponent(h.id) + '">' + escHtml(h.text) + "</a></li>";
       }).join("") + "</ol>";
+
+    // 手机上目录默认收起（十几节竖着排会占掉大半屏），点一下展开
+    var head = host.querySelector(".nb-toc-title");
+    function toggle() {
+      if (window.matchMedia("(max-width: 600px)").matches) host.classList.toggle("is-open");
+    }
+    if (head) {
+      head.addEventListener("click", toggle);
+      head.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+      });
+    }
   }
 
   function watchHeadings() {
