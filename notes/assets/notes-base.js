@@ -42,16 +42,25 @@
   function ensureMathJax() {
     if (_mj) return _mj;
     _mj = new Promise(function (resolve) {
-      // 配置在 note.html 的 <head> 里已经写好；这里只负责把脚本插进来
-      var s = document.createElement("script");
-      s.src = "/problems/assets/mathjax/tex-svg-full.js";
-      s.onload = function () {
+      var t0 = Date.now();
+      (function poll() {
         var mj = window.MathJax;
-        if (mj && mj.startup && mj.startup.promise) mj.startup.promise.then(resolve, resolve);
-        else resolve();
-      };
-      s.onerror = function () { resolve(); };
-      (document.head || document.documentElement).appendChild(s);
+        if (mj && mj.startup && mj.startup.promise) {
+          mj.startup.promise.then(resolve, resolve);
+          return;
+        }
+        // note.html 里已经用 <script defer> 引了这个脚本：等它加载完，别再插第二份
+        if (document.querySelector('script[src$="tex-svg-full.js"]')) {
+          if (Date.now() - t0 > 25000) { resolve(); return; }
+          setTimeout(poll, 50);
+          return;
+        }
+        var s = document.createElement("script");
+        s.src = "/problems/assets/mathjax/tex-svg-full.js";
+        s.onload = function () { poll(); };
+        s.onerror = function () { resolve(); };
+        (document.head || document.documentElement).appendChild(s);
+      })();
     });
     return _mj;
   }

@@ -29,6 +29,10 @@ window.MathJax = {
   startup: { typeset: false }
 };
 </script>
+<!-- 公式用 MathJax 现场排版：preload + defer 让它和正文并行下载，
+     不再等 md 渲染完才串行去取这 2.2MB。 -->
+<link rel="preload" as="script" href="/problems/assets/mathjax/tex-svg-full.js">
+<script src="/problems/assets/mathjax/tex-svg-full.js" defer></script>
 <script>
 (function () {
   var shown = false;

@@ -442,38 +442,6 @@
     return chain;
   }
 
-  /** 从 DOM 里读目录（预渲染的 HTML 已经带好 id，不用再算一遍 Markdown） */
-  function renderTocFromDom() {
-    var heads = [];
-    Array.prototype.forEach.call(document.querySelectorAll(".nb-prose .note-h[id]"), function (h) {
-      var lvl = Number(h.tagName.slice(1)) - 1;     // 正文标题整体降过一级
-      if (lvl > 4) return;
-      var clone = h.cloneNode(true);
-      var a = clone.querySelector(".anchor");
-      if (a) a.remove();
-      heads.push({ level: lvl, id: h.id, text: clone.textContent.trim() });
-    });
-    renderToc(heads);
-    return heads;
-  }
-
-  var RENDER_MODE = /[?&]render=1(&|$)/.test(location.search);
-
-  /** 一次性排完（制预渲染文件时用）：分块串行，别一口气塞给 MathJax */
-  function typesetAll(container) {
-    var typeset = window.NOTES_BASE.typeset;
-    var kids = Array.prototype.slice.call(container.children);
-    var defs = kids.filter(function (el) { return el.classList.contains("tex-defs"); });
-    var body = kids.filter(function (el) { return !el.classList.contains("tex-defs"); });
-    var chain = defs.length ? typeset(defs) : Promise.resolve();
-    for (var i = 0; i < body.length; i += 12) {
-      (function (chunk) {
-        chain = chain.then(function () { return typeset(chunk); });
-      })(body.slice(i, i + 12));
-    }
-    return chain;
-  }
-
   function renderNotePage() {
     var body = document.getElementById("note-body");
     if (!body) return;
@@ -499,35 +467,20 @@
 
       topbar([{ label: "讲义", href: "./" }, { label: meta.title }]);
 
-      // 优先用发布时预渲染好的 HTML（公式已是 SVG，不需要 MathJax）；
-      // 拿不到才退回读 md、在浏览器里现场排版。
-      return fetch(NOTES_DIR + art + ".html", { cache: "no-cache" })
-        .then(function (r) { return r.ok ? r.text() : null; })
-        .then(function (html) {
-          if (html) {
-            body.innerHTML = html;
-            state.toc = renderTocFromDom();
-            watchHeadings();
-            jumpToHash();
-            if (RENDER_MODE) document.title = "READY";
-            return;
-          }
-          return fetch(NOTES_DIR + art + ".md", { cache: "no-cache" })
-            .then(function (r) {
-              if (!r.ok) throw new Error("HTTP " + r.status + " — " + art);
-              return r.text();
-            })
-            .then(function (md) {
-              var res = renderArticle(md);
-              body.innerHTML = res.html;
-              state.toc = renderToc(res.toc);
-              watchHeadings();
-              var done = RENDER_MODE ? typesetAll(body) : typesetProgressive(body);
-              return done.then(function () {
-                if (RENDER_MODE) document.title = "READY";
-                else jumpToHash();
-              });
-            });
+      // 正文一律读 md、由 MathJax 现场排版。
+      // （2026-12-13 试过「发布时预渲染成静态 HTML」，但那套 SVG 拿进页面后公式会
+      //  重复显示，且排版结果和 MathJax 自身的字体缓存耦合；退回现场排版更稳。）
+      return fetch(NOTES_DIR + art + ".md", { cache: "no-cache" })
+        .then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status + " — " + art);
+          return r.text();
+        })
+        .then(function (md) {
+          var res = renderArticle(md);
+          body.innerHTML = res.html;
+          state.toc = renderToc(res.toc);
+          watchHeadings();
+          return typesetProgressive(body).then(jumpToHash);
         });
     }).catch(function (err) {
       body.innerHTML = '<div class="empty"><strong>讲义读取失败</strong>' +
