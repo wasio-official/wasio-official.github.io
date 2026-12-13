@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WASIO 讲义</title>
+<meta name="description" content="个人整理的物理竞赛讲义，按模块分册，可跳节与跨册引用。">
+<link rel="stylesheet" href="assets/notes.css">
+<link rel="icon" href="/problems/assets/favicon.ico" sizes="any">
+<meta name="theme-color" content="#fdfdfb">
+<script>
+/* 兜底提示：脚本挂了至少给一句话，不要白屏 */
+(function () {
+  var shown = false;
+  function paint(msg) {
+    if (shown) return;
+    shown = true;
+    function put() {
+      try {
+        var bar = document.createElement("div");
+        bar.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:9999;" +
+          "background:#1b1b1b;color:#fff;padding:10px 14px;text-align:center;" +
+          "font:14px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif;";
+        bar.textContent = "页面加载出错：" + msg + "　请刷新重试";
+        (document.body || document.documentElement).insertBefore(bar, document.body ? document.body.firstChild : null);
+      } catch (e) { /* 忽略 */ }
+    }
+    if (document.body) put(); else document.addEventListener("DOMContentLoaded", put, false);
+  }
+  if (!window.addEventListener) return;
+  window.addEventListener("error", function (e) {
+    if (!e || (e.target && e.target !== window)) return;
+    paint(String((e.error && e.error.message) || e.message || "未知错误").slice(0, 80));
+  }, false);
+})();
+</script>
+</head>
+<body>
+
+<header class="nb-head"><div class="nb-head-inner"></div></header>
+
+<main class="wrap">
+
+  <h1 class="nb-title">讲义</h1>
+  <p class="nb-desc">
+    个人整理的物理竞赛讲义，按模块分册。正文可以跳到具体某一节，
+    分册之间的引用也能直接跳过去。
+  </p>
+
+  <div id="notes-list">
+    <div class="loading">正在读取目录…</div>
+  </div>
+
+  <p class="nb-hint">目前只上线了《力学（一）》，其余分册还在校订。</p>
+
+</main>
+
+<footer class="nb-foot">
+  <div class="wrap">
+    WASIO 讲义 · 个人整理，仅供学习交流。
+    <br>
+    <a href="/problems/">← 物理竞赛题库</a>
+    &nbsp;·&nbsp;
+    <a href="https://space.bilibili.com/1382640092" target="_blank" rel="noopener">B 站主页</a>
+  </div>
+</footer>
+
+<script src="assets/notes-base.js"></script>
+<script src="assets/notes.js"></script>
+</body>
+</html>

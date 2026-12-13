@@ -1,0 +1,305 @@
+/* ============================================================
+   讲义（/notes/）样式 —— 与题库站刻意区分
+   ------------------------------------------------------------
+   题库那边是「蓝色卡片 + 圆角 + 阴影」的工具型界面；讲义这里是
+   纯纸面阅读：白底黑字、宋体正文、单栏窄版心、只用细横线分隔，
+   没有卡片、没有阴影、没有彩色标签，链接用低饱和的赭色。
+   因此本文件不依赖 /problems/assets/app.css，完全自带变量。
+   ============================================================ */
+
+:root {
+  --paper: #fdfdfb;
+  --ink: #1b1b1b;
+  --ink-2: #3d3d3d;
+  --ink-3: #7a7a7a;
+  --rule: #e0ded8;
+  --rule-strong: #c9c6bd;
+  --link: #7b4a2c;
+  --mark: #f3efe7;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", SimSun, Georgia, "Times New Roman", serif;
+  font-size: 17px;
+  line-height: 1.95;
+}
+
+a { color: var(--link); text-decoration: none; border-bottom: 1px solid rgba(123, 74, 44, .35); }
+a:hover { border-bottom-color: var(--link); }
+
+/* ---- 页头：一条细线，静态不悬浮 ---- */
+
+.nb-head {
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+}
+.nb-head-inner {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.nb-brand {
+  font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  font-size: 15px;
+  letter-spacing: .22em;
+  border: 0;
+  color: var(--ink);
+}
+.nb-brand:hover { color: var(--link); border: 0; }
+.nb-nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  font-size: 13.5px;
+}
+.nb-nav a { border: 0; color: var(--ink-3); }
+.nb-nav a:hover { color: var(--ink); }
+.nb-nav .is-active { color: var(--ink); border-bottom: 1px solid var(--ink); }
+
+.wrap { max-width: 900px; margin: 0 auto; padding: 0 24px; }
+
+/* ---- 目录页 ---- */
+
+.nb-title {
+  font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  margin: 56px 0 10px;
+}
+.nb-desc {
+  margin: 0 0 40px;
+  color: var(--ink-3);
+  font-size: 15px;
+  line-height: 1.9;
+  max-width: 620px;
+}
+
+.note-row {
+  display: block;
+  padding: 26px 0 24px;
+  border-bottom: 1px solid var(--rule);
+  color: inherit;
+}
+.note-row:first-of-type { border-top: 1px solid var(--rule); }
+.note-row:hover .note-row-title { color: var(--link); }
+
+.note-row-title {
+  font-size: 21px;
+  line-height: 1.5;
+  margin: 0 0 6px;
+  color: var(--ink);
+}
+.note-row-sub {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--ink-2);
+  line-height: 1.85;
+}
+.note-row-meta {
+  font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  font-size: 12.5px;
+  color: var(--ink-3);
+  letter-spacing: .02em;
+}
+.note-row-meta .dot { margin: 0 .5em; }
+
+.nb-hint {
+  margin: 28px 0 64px;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+
+/* ---- 阅读页 ---- */
+
+.nb-note-head { padding: 44px 0 28px; border-bottom: 1px solid var(--rule); margin-bottom: 36px; }
+.nb-note-title {
+  font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 0 0 10px;
+  letter-spacing: .01em;
+}
+.nb-note-sub { margin: 0 0 10px; color: var(--ink-2); font-size: 16px; }
+.nb-note-meta {
+  font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.nb-back {
+  display: inline-block;
+  margin-bottom: 18px;
+  font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  font-size: 13px;
+  color: var(--ink-3);
+  border: 0;
+}
+.nb-back:hover { color: var(--link); border: 0; }
+
+.nb-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px;
+  gap: 44px;
+  align-items: start;
+  padding-bottom: 72px;
+}
+
+/* 正文 */
+.nb-prose { font-size: 17px; line-height: 2.0; color: var(--ink); overflow-wrap: anywhere; }
+.nb-prose p { margin: 0 0 1.1em; }
+.nb-prose > p:last-child { margin-bottom: 0; }
+
+/* \def 定义块：不可见但要留在 DOM 里让 MathJax 注册宏 */
+.nb-prose .tex-defs {
+  position: absolute; width: 1px; height: 1px;
+  overflow: hidden; opacity: 0; pointer-events: none;
+}
+
+.nb-prose h2, .nb-prose h3, .nb-prose h4, .nb-prose h5, .nb-prose h6 {
+  font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  font-weight: 600;
+  line-height: 1.5;
+  scroll-margin-top: 24px;
+  position: relative;
+}
+.nb-prose h2 { font-size: 24px; margin: 2.2em 0 .8em; }
+.nb-prose h3 { font-size: 20px; margin: 1.9em 0 .6em; }
+.nb-prose h4 { font-size: 17.5px; margin: 1.6em 0 .5em; }
+.nb-prose h5 { font-size: 16.5px; margin: 1.4em 0 .4em; color: var(--ink-2); }
+.nb-prose h6 { font-size: 16px; margin: 1.2em 0 .4em; color: var(--ink-2); }
+
+.anchor {
+  margin-left: .4em;
+  font-weight: 400;
+  font-size: .78em;
+  color: var(--rule-strong);
+  border: 0;
+  opacity: 0;
+  transition: opacity .15s;
+}
+.note-h:hover .anchor { opacity: 1; }
+.anchor:hover { color: var(--link); border: 0; }
+
+.nb-prose blockquote {
+  margin: 1.2em 0;
+  padding: 0 0 0 16px;
+  border-left: 2px solid var(--rule-strong);
+  color: var(--ink-2);
+  font-size: 16px;
+}
+
+.math-display { margin: 1.25em 0; overflow-x: auto; overflow-y: hidden; text-align: center; }
+
+.nb-prose ul, .nb-prose ol { margin: 0 0 1.1em; padding-left: 1.5em; }
+.nb-prose li { margin: .3em 0; }
+
+.nb-prose figure { margin: 1.4em 0; text-align: center; }
+.nb-prose figure img { max-width: 100%; height: auto; }
+
+.nb-prose code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: .9em;
+  background: var(--mark);
+  padding: .08em .3em;
+}
+
+.nb-prose hr { border: 0; border-top: 1px solid var(--rule); margin: 2.2em 0; }
+
+/* callout：不铺底色，只留一道细线和小标签 */
+.callout {
+  margin: 1.4em 0;
+  padding: 2px 0 2px 16px;
+  border-left: 2px solid var(--rule-strong);
+}
+.callout-head {
+  font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  font-size: 13px;
+  letter-spacing: .08em;
+  color: var(--ink-3);
+  margin-bottom: 4px;
+}
+.callout-body > p:last-child { margin-bottom: 0; }
+
+.callout-note, .callout-info { border-left-color: #8a8f96; }
+.callout-tip, .callout-example, .callout-abstract, .callout-summary { border-left-color: #6f8a72; }
+.callout-important, .callout-warning { border-left-color: #a8813f; }
+.callout-danger { border-left-color: #9b4a41; }
+.callout-quote { border-left-color: var(--rule-strong); }
+
+/* 站内引用 */
+.wikilink { border-bottom-style: dotted; }
+.wikilink.missing { color: var(--ink-3); border-bottom-color: var(--rule-strong); cursor: help; }
+
+/* 右侧目录：无框无底色，只是几条字 */
+.nb-toc {
+  position: sticky;
+  top: 24px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  font-size: 12.5px;
+  line-height: 1.75;
+}
+.nb-toc-title {
+  font-size: 11px;
+  letter-spacing: .18em;
+  color: var(--ink-3);
+  margin-bottom: 8px;
+}
+.nb-toc ol { list-style: none; margin: 0; padding: 0; }
+.nb-toc li { margin: 2px 0; }
+.nb-toc a { display: block; border: 0; color: var(--ink-3); padding: 1px 0; }
+.nb-toc a:hover { color: var(--ink); }
+.nb-toc a.active { color: var(--link); }
+.toc-l1 { font-weight: 600; }
+.toc-l2 { padding-left: 8px; }
+.toc-l3 { padding-left: 18px; font-size: 12px; }
+.toc-l4 { padding-left: 26px; font-size: 12px; }
+
+/* ---- 页脚 ---- */
+
+.nb-foot {
+  border-top: 1px solid var(--rule);
+  padding: 22px 0 46px;
+  font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  font-size: 12.5px;
+  color: var(--ink-3);
+  line-height: 1.9;
+}
+.nb-foot a { border: 0; color: var(--ink-3); }
+.nb-foot a:hover { color: var(--link); }
+
+.loading { color: var(--ink-3); font-size: 14px; padding: 20px 0; }
+
+/* ---- 窄屏 ---- */
+
+@media (max-width: 900px) {
+  .nb-layout { grid-template-columns: 1fr; gap: 22px; }
+  .nb-toc {
+    position: static;
+    max-height: none;
+    order: -1;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 14px;
+  }
+  .nb-toc ol { columns: 2; column-gap: 20px; }
+  .nb-toc li { break-inside: avoid; }
+  .toc-l3, .toc-l4 { padding-left: 10px; }
+  .wrap { padding: 0 18px; }
+  .nb-title, .nb-note-title { font-size: 25px; }
+  .nb-prose { font-size: 16.5px; line-height: 1.95; }
+}
