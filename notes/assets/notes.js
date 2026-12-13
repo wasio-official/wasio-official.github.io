@@ -391,8 +391,9 @@
 
   /**
    * 分段排版：先排 \def 定义块（宏要先注册），再按「每 8 个块」分批排公式。
-   * 首屏那批立即排；后面的等滚动到附近（提前 1000px）才排 —— 2.2MB 的 MathJax
-   * 加上 139 个公式，一次性全排会让手机端卡好几秒，分批后首屏基本没等待。
+   * 第一批（首屏）立即排，其余的在空闲时间接着排完。
+   * 不能只排眼前那一屏 —— 没排到的公式在页面上是裸的 TeX 源码，一滚动就露出来；
+   * 也不能一次全塞给 MathJax，那会把手机卡住好几秒。所以首屏优先 + 后台续排。
    */
   function typesetProgressive(container) {
     var typeset = window.NOTES_BASE.typeset;
@@ -413,31 +414,19 @@
       chain = chain.then(function () { return typeset(chunks[idx]); });
     }
 
-    if (!("IntersectionObserver" in window)) {
-      chunks.forEach(function (_, i) { run(i); });
-      return chain;
-    }
+    run(0);   // 首屏先出
 
-    run(0);
+    var queue = 1;
+    var idle = window.requestIdleCallback ||
+      function (fn) { return setTimeout(function () { fn({}); }, 24); };
 
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        io.unobserve(en.target);
-        run(Number(en.target.getAttribute("data-chunk")));
-      });
-    }, { rootMargin: "1000px 0px" });
-
-    chunks.forEach(function (c, i) {
-      if (!c.length || i === 0) return;
-      c[0].setAttribute("data-chunk", String(i));
-      io.observe(c[0]);
-    });
-
-    // 兜底：万一 observer 不触发（个别内置浏览器），10 秒后把剩下的都排掉
-    setTimeout(function () {
-      chunks.forEach(function (_, i) { run(i); });
-    }, 10000);
+    (function pump() {
+      if (queue >= chunks.length) return;
+      idle(function () {
+        run(queue++);
+        pump();
+      }, { timeout: 400 });
+    })();
 
     return chain;
   }
