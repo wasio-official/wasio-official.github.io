@@ -46,7 +46,9 @@ const GUIDE_HTML = `
 
 const state = {
   tree: [],            // 四级考点树
-  index: {},           // 路径 → 题目引用数组 [ [slug, 题号], ... ]
+  index: {},           // 路径 → 题目引用数组 [ [slug, 题号, D?, 档位序号?], ... ]
+  indexReady: false,   // 索引是否已就绪（旧数据随 tags.json 下发，新数据从 qmeta 现算）
+  indexLoad: null,     // Promise：现算索引的去重句柄
   nameMap: {},         // 试卷 slug → 试卷显示名（优先用 tags.json 的 papers）
   paperLoad: {},       // 试卷 slug → Promise（增量加载题干/标签，做缓存）
 
@@ -81,6 +83,84 @@ const state = {
 function chosenRefs() {
   if (!state.path.length) return [];
   return state.index[state.path.join("/")] || [];
+}
+
+/**
+ * 确保「考点 → 题目索引」就绪。
+ *
+ * 数据来源有两种（都支持）：
+ *   · 旧 tags.json 自带 index —— 直接拿来用（线上的老版本数据就是这种）；
+ *   · 新 tags.json 没有 index（2.7MB，占原文件 94%）—— 从 qmeta 现算。
+ *
+ * 为什么现算：qmeta 本来就为渲染列表而下载，里面有 tagNames 和每题的
+ * 考点下标；按「叶子路径 → 各级前缀」展开就能还原出同一张表。实测 16ms
+ * 重建 4220 个节点 / 8.3 万条引用，代价远小于在首屏多下 2.7MB。
+ */
+function deriveIndexFromQmeta(qm) {
+  const names = qm.tagNames || [];
+  const prefixCache = new Map();
+
+  // 同一叶子路径的各级前缀只算一次（3643 个叶子路径复用到 8.3 万次）
+  function prefixes(p) {
+    let v = prefixCache.get(p);
+    if (v) return v;
+    const parts = p.split("/");
+    v = [];
+    for (let i = 1; i <= parts.length; i++) v.push(parts.slice(0, i).join("/"));
+    prefixCache.set(p, v);
+    return v;
+  }
+
+  const idx = Object.create(null);
+  const slugs = Object.keys(qm.q);
+  for (let i = 0; i < slugs.length; i++) {
+    const slug = slugs[i];
+    // 注意：loadQmeta() 已经把每卷的行索引成「题号 → 行」的 Map，
+    // 这里要按 Map 遍历（早先按数组下标写，length 是 undefined，索引直接是空表）。
+    const rows = qm.q[slug];
+    const iter = rows instanceof Map ? rows.values() : rows;
+    for (const row of iter) {
+      const codes = row[2] || [];
+      if (!codes.length) continue;
+      // 引用格式与 build.py 一致：[slug, 题号, D?, 档位序号?]
+      // 注意 qmeta 里缺难度时写的是 null（不是 undefined），不能只判 undefined
+      const ref = [slug, row[0]];
+      if (row[3] !== undefined && row[3] !== null) {
+        ref.push(row[3]);
+        if (row.length > 4 && row[4] !== undefined && row[4] !== null) ref.push(row[4]);
+      }
+      // 一道题的多条标签可能共享同一前缀，先在本题内去重（与 build.py 的 set 语义一致）
+      const paths = new Set();
+      for (let k = 0; k < codes.length; k++) {
+        const leaf = names[codes[k]];
+        if (!leaf) continue;
+        const ps = prefixes(leaf);
+        for (let m = 0; m < ps.length; m++) paths.add(ps[m]);
+      }
+      paths.forEach((p) => {
+        (idx[p] || (idx[p] = [])).push(ref);
+      });
+    }
+  }
+  return idx;
+}
+
+/** 索引就绪（必要时现算）；失败会抛出，由调用方给出错误态 */
+function ensureIndex() {
+  if (state.indexReady) return Promise.resolve(state.index);
+  if (state.indexLoad) return state.indexLoad;
+
+  state.indexLoad = loadQmeta()
+    .then((qm) => {
+      state.index = deriveIndexFromQmeta(qm);
+      state.indexReady = true;
+      return state.index;
+    })
+    .catch((err) => {
+      state.indexLoad = null;   // 允许下次重试
+      throw err;
+    });
+  return state.indexLoad;
 }
 
 /** 试卷显示名：优先查 papers 映射表，再回退到题录里的卷名，最后用 slug */
@@ -748,10 +828,9 @@ async function applyFiltered(q) {
   const line = document.getElementById("result-line");
 
   // 未选考点时集合为「全部题目」
-  // 引用是 [slug, 题号, 难度值?] 形式
-  const refs = state.path.length ? dedupeRefs(chosenRefs()) : null;
+  // 注意：refs 必须等 ensureIndex() 之后才能算 —— 新数据里索引是现算的，
+  // 这里若提前取会是空数组（2026-12-13 修：点考点后一直「没有匹配的题目」）。
   const fallbackAll = !state.path.length;
-  const refKeys = refs ? new Set(refs.map((r) => refKey(r[0], r[1]))) : null;
 
   const useDiff = diffActive();
   const useText = textActive();
@@ -765,6 +844,19 @@ async function applyFiltered(q) {
   line.textContent = q ? "正在检索…" : "正在加载题目…";
   // 一次可能横跨上百张试卷，先给个加载态，避免看起来像卡住
   list.innerHTML = `<div class="loading"><div class="spinner"></div>正在加载题目…</div>`;
+
+  // 考点索引：旧数据随 tags.json 下发，新数据要等 qmeta 到了现算（几十毫秒）
+  try {
+    await ensureIndex();
+  } catch (err) {
+    line.textContent = "";
+    list.innerHTML = `<div class="empty"><strong>考点索引加载失败</strong>${esc(err.message)}</div>`;
+    return;
+  }
+
+  // 索引就绪后才取引用（引用是 [slug, 题号, 难度值?, 档位序号?]）
+  const refs = state.path.length ? dedupeRefs(chosenRefs()) : null;
+  const refKeys = refs ? new Set(refs.map((r) => refKey(r[0], r[1]))) : null;
 
   try {
     let hits = [];
@@ -1171,17 +1263,17 @@ function initFilters() {
 (async function main() {
   renderTopbar([{ label: "题库", href: "library.html" }, { label: "考点" }]);
 
-  // 题录与 tags.json 并行预取：qmeta 是后续所有列表渲染的必需数据，
-  // 现在发出请求，用户点第一个考点时它多半已经就绪，省掉一轮等待。
-  // 失败不提示、不阻塞 —— fetchItems 会自动回退到逐卷加载。
-  loadQmeta().catch(function (err) {
-    console.warn("qmeta.json 预取失败，稍后回退逐卷加载：", err && err.message ? err.message : err);
-  });
+  // 注意：这里**不再**并行预取 qmeta。
+  // 首屏只需要 tags.json（约 0.4MB）就能把四级下拉建出来；
+  // qmeta（0.7MB）放到树渲染完之后再后台加载，并顺手把考点索引现算好，
+  // 免得两个大文件同时抢带宽，把首屏拖到十几秒（2026-12-13 修）。
 
   try {
     const data = await fetchJSON(`${DATA_ROOT}/tags.json`);
     state.tree = data.tree || [];
+    // 旧数据自带 index（2.7MB）；新数据没有，改为从 qmeta 现算（见 ensureIndex）
     state.index = data.index || {};
+    state.indexReady = !!(data.index && Object.keys(data.index).length);
     // tags.json 自带 slug -> 试卷名 映射，避免再拉一遍 papers.json
     state.nameMap = data.papers || {};
 
@@ -1234,6 +1326,15 @@ function initFilters() {
     syncTextSelect();
     initFilters();
     apply();
+
+    // 树已经画出来了，再去后台拉题录并顺手把考点索引算好。
+    // 用户点考点时多数情况下已经就绪；没就绪时 applyFiltered 会显示加载态。
+    loadQmeta()
+      .then(() => ensureIndex())
+      .catch(function (err) {
+        // 失败不阻塞页面：真到点考点那一步，applyFiltered 会再试一次并显示错误
+        console.warn("题录/考点索引预热失败：", err && err.message ? err.message : err);
+      });
   } catch (err) {
     document.getElementById("q-list").innerHTML =
       `<div class="empty"><strong>考点数据加载失败</strong>${esc(err.message)}</div>`;
