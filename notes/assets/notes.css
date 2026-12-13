@@ -157,6 +157,22 @@ a:hover { border-bottom-color: var(--link); }
   align-items: start;
   padding-bottom: 72px;
 }
+/* 网格子项的 min-width 默认是 auto：公式一宽就会把整列撑破、连带整页横向溢出。
+   手机上看就是「页面比屏幕宽、字号被缩」那种毛病，这里一并压住。 */
+.nb-layout > * { min-width: 0; }
+
+/* 公式宽度：单个公式超过版心时按比例缩到版心内，行间公式自带横向滚动 */
+.nb-prose mjx-container {
+  max-width: 100%;
+}
+.nb-prose mjx-container svg {
+  max-width: 100%;
+  height: auto;
+}
+.math-display mjx-container {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
 
 /* 正文 */
 .nb-prose { font-size: 17px; line-height: 2.0; color: var(--ink); overflow-wrap: anywhere; }
@@ -302,4 +318,39 @@ a:hover { border-bottom-color: var(--link); }
   .wrap { padding: 0 18px; }
   .nb-title, .nb-note-title { font-size: 25px; }
   .nb-prose { font-size: 16.5px; line-height: 1.95; }
+}
+
+/* 手机：正文再紧一档，目录单列，标题和页头都缩小 */
+@media (max-width: 600px) {
+  body { font-size: 16px; line-height: 1.9; }
+  .wrap { padding: 0 15px; }
+  .nb-head-inner { padding: 0 15px; height: 52px; }
+  .nb-brand { font-size: 14px; letter-spacing: .16em; }
+  .nb-nav { gap: 14px; font-size: 13px; }
+
+  .nb-title { font-size: 24px; margin: 34px 0 8px; }
+  .nb-desc { font-size: 14px; margin-bottom: 26px; }
+  .note-row { padding: 20px 0 18px; }
+  .note-row-title { font-size: 18px; }
+  .note-row-sub { font-size: 14px; }
+
+  .nb-note-head { padding: 26px 0 18px; margin-bottom: 22px; }
+  .nb-note-title { font-size: 22px; }
+  .nb-note-sub { font-size: 14.5px; }
+
+  .nb-toc { font-size: 12.5px; padding-bottom: 10px; }
+  .nb-toc ol { columns: 1; }
+  .toc-l2 { padding-left: 6px; }
+  .toc-l3, .toc-l4 { padding-left: 14px; }
+
+  .nb-prose { font-size: 16px; line-height: 1.9; }
+  .nb-prose h2 { font-size: 20px; margin: 1.9em 0 .6em; }
+  .nb-prose h3 { font-size: 18px; margin: 1.7em 0 .5em; }
+  .nb-prose h4 { font-size: 16.5px; margin: 1.5em 0 .4em; }
+  .nb-prose h5, .nb-prose h6 { font-size: 16px; }
+  .nb-prose blockquote { font-size: 15px; padding-left: 12px; }
+  .callout { padding-left: 12px; }
+
+  .nb-layout { padding-bottom: 48px; }
+  .nb-foot { padding: 18px 0 36px; font-size: 12px; }
 }

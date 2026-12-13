@@ -8,6 +8,28 @@
 <link rel="icon" href="/problems/assets/favicon.ico" sizes="any">
 <meta name="theme-color" content="#fdfdfb">
 <script>
+/* MathJax 配置：只有「预渲染 HTML 缺失、退回读 md」时才会真正去加载脚本，
+   正常情况下正文里的公式已经是发布时排好的 SVG，不需要它。配置仍写在这里，
+   是因为 MathJax 一旦加载必须能读到正确的定界符与宏。 */
+window.MathJax = {
+  tex: {
+    inlineMath: [["$", "$"], ["\\(", "\\)"]],
+    displayMath: [["$$", "$$"], ["\\[", "\\]"]],
+    processEscapes: true,
+    packages: { "[+]": ["ams", "boldsymbol", "physics", "bm"] },
+    macros: {
+      dif: "\\,\\mathrm{d}"
+    }
+  },
+  options: {
+    skipHtmlTags: ["script", "noscript", "style", "textarea", "pre", "code"],
+    ignoreHtmlClass: "no-mathjax"
+  },
+  svg: { fontCache: "global" },
+  startup: { typeset: false }
+};
+</script>
+<script>
 (function () {
   var shown = false;
   function paint(msg) {

@@ -1,10 +1,12 @@
 /* ============================================================
-   讲义（/notes/）公共外壳：页头 / MathJax
+   讲义（/notes/）公共外壳：页头 / MathJax 按需加载
    ------------------------------------------------------------
    讲义与题库（/problems/）是两块相互独立的东西，所以这里：
      · 不加载题库的 app.css —— 视觉上刻意区分（纸面阅读的朴素风格）；
      · 页头只有「WASIO 讲义」和本页内的链接，题库只在页脚留一个入口；
-     · 数学排版复用 /problems/assets/mathjax/tex-svg-full.js（2.2MB，不重复放）。
+     · 公式优先用「发布时预渲染好的 HTML」（notes/data/<id>.html），
+       那样一个字节的 MathJax 都不用下；只有预渲染文件缺失时，
+       才临时按需去加载 /problems/assets/mathjax/tex-svg-full.js。
    ============================================================ */
 
 (function () {
@@ -33,32 +35,16 @@
       "</nav>";
   }
 
-  /* ---------------------------------------------- MathJax */
+  /* ---------------------------------------------- MathJax（按需） */
 
-  // 讲义正文用 $…$ / $$…$$（Draft 的原始写法），\( \) 是渲染器还原公式时用的。
-  window.MathJax = {
-    tex: {
-      inlineMath: [["$", "$"], ["\\(", "\\)"]],
-      displayMath: [["$$", "$$"], ["\\[", "\\]"]],
-      processEscapes: true,
-      packages: { "[+]": ["ams", "boldsymbol", "physics", "bm"] },
-      macros: {
-        dif: "\\,\\mathrm{d}",
-      },
-    },
-    options: {
-      skipHtmlTags: ["script", "noscript", "style", "textarea", "pre", "code"],
-      ignoreHtmlClass: "no-mathjax",
-    },
-    svg: { fontCache: "global" },
-    startup: { typeset: false },
-  };
+  var _mj = null;
 
-  function loadMathJax() {
-    return new Promise(function (resolve) {
+  function ensureMathJax() {
+    if (_mj) return _mj;
+    _mj = new Promise(function (resolve) {
+      // 配置在 note.html 的 <head> 里已经写好；这里只负责把脚本插进来
       var s = document.createElement("script");
       s.src = "/problems/assets/mathjax/tex-svg-full.js";
-      s.async = false;
       s.onload = function () {
         var mj = window.MathJax;
         if (mj && mj.startup && mj.startup.promise) mj.startup.promise.then(resolve, resolve);
@@ -67,21 +53,25 @@
       s.onerror = function () { resolve(); };
       (document.head || document.documentElement).appendChild(s);
     });
+    return _mj;
   }
 
-  var _ready = null;
-
-  /** 等 MathJax 就绪后把 el 里的公式排出来；失败静默降级 */
+  /** 排版：el 可以是元素，也可以是元素数组（配合分段懒加载） */
   function typeset(el) {
-    if (!_ready) _ready = loadMathJax();
-    return _ready.then(function () {
+    if (!el || (Array.isArray(el) && !el.length)) return Promise.resolve();
+    return ensureMathJax().then(function () {
       var mj = window.MathJax;
-      if (!mj || !mj.typesetPromise || !el) return;
-      return mj.typesetPromise([el]).catch(function (e) {
+      if (!mj || !mj.typesetPromise) return;
+      return mj.typesetPromise(Array.isArray(el) ? el : [el]).catch(function (e) {
         console.warn("公式排版失败：", e);
       });
     });
   }
 
-  window.NOTES_BASE = { renderTopbar: renderTopbar, typeset: typeset, esc: esc };
+  window.NOTES_BASE = {
+    renderTopbar: renderTopbar,
+    typeset: typeset,
+    ensureMathJax: ensureMathJax,
+    esc: esc,
+  };
 })();

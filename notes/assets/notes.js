@@ -374,13 +374,97 @@
     window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
   }
 
+  /**
+   * 分段排版：先排 \def 定义块（宏要先注册），再按「每 8 个块」分批排公式。
+   * 首屏那批立即排；后面的等滚动到附近（提前 1000px）才排 —— 2.2MB 的 MathJax
+   * 加上 139 个公式，一次性全排会让手机端卡好几秒，分批后首屏基本没等待。
+   */
+  function typesetProgressive(container) {
+    var typeset = window.NOTES_BASE.typeset;
+    var kids = Array.prototype.slice.call(container.children);
+    var defs = kids.filter(function (el) { return el.classList.contains("tex-defs"); });
+    var body = kids.filter(function (el) { return !el.classList.contains("tex-defs"); });
+
+    var chain = defs.length ? typeset(defs) : Promise.resolve();
+
+    var CHUNK = 8;
+    var chunks = [];
+    for (var i = 0; i < body.length; i += CHUNK) chunks.push(body.slice(i, i + CHUNK));
+
+    var started = {};
+    function run(idx) {
+      if (started[idx]) return;
+      started[idx] = 1;
+      chain = chain.then(function () { return typeset(chunks[idx]); });
+    }
+
+    if (!("IntersectionObserver" in window)) {
+      chunks.forEach(function (_, i) { run(i); });
+      return chain;
+    }
+
+    run(0);
+
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        io.unobserve(en.target);
+        run(Number(en.target.getAttribute("data-chunk")));
+      });
+    }, { rootMargin: "1000px 0px" });
+
+    chunks.forEach(function (c, i) {
+      if (!c.length || i === 0) return;
+      c[0].setAttribute("data-chunk", String(i));
+      io.observe(c[0]);
+    });
+
+    // 兜底：万一 observer 不触发（个别内置浏览器），10 秒后把剩下的都排掉
+    setTimeout(function () {
+      chunks.forEach(function (_, i) { run(i); });
+    }, 10000);
+
+    return chain;
+  }
+
+  /** 从 DOM 里读目录（预渲染的 HTML 已经带好 id，不用再算一遍 Markdown） */
+  function renderTocFromDom() {
+    var heads = [];
+    Array.prototype.forEach.call(document.querySelectorAll(".nb-prose .note-h[id]"), function (h) {
+      var lvl = Number(h.tagName.slice(1)) - 1;     // 正文标题整体降过一级
+      if (lvl > 4) return;
+      var clone = h.cloneNode(true);
+      var a = clone.querySelector(".anchor");
+      if (a) a.remove();
+      heads.push({ level: lvl, id: h.id, text: clone.textContent.trim() });
+    });
+    renderToc(heads);
+    return heads;
+  }
+
+  var RENDER_MODE = /[?&]render=1(&|$)/.test(location.search);
+
+  /** 一次性排完（制预渲染文件时用）：分块串行，别一口气塞给 MathJax */
+  function typesetAll(container) {
+    var typeset = window.NOTES_BASE.typeset;
+    var kids = Array.prototype.slice.call(container.children);
+    var defs = kids.filter(function (el) { return el.classList.contains("tex-defs"); });
+    var body = kids.filter(function (el) { return !el.classList.contains("tex-defs"); });
+    var chain = defs.length ? typeset(defs) : Promise.resolve();
+    for (var i = 0; i < body.length; i += 12) {
+      (function (chunk) {
+        chain = chain.then(function () { return typeset(chunk); });
+      })(body.slice(i, i + 12));
+    }
+    return chain;
+  }
+
   function renderNotePage() {
     var body = document.getElementById("note-body");
     if (!body) return;
 
     var art = new URLSearchParams(location.search).get("art") || "";
     var topbar = window.NOTES_BASE.renderTopbar;
-    var typeset = window.NOTES_BASE.typeset;
 
     loadIndex().then(function (list) {
       var meta = list.filter(function (n) { return n.id === art; })[0] || null;
@@ -391,7 +475,7 @@
         return;
       }
 
-      document.title = meta.title + " — 讲义 · Wasio的物理竞赛题库";
+      document.title = meta.title + " — WASIO 讲义";
       document.getElementById("note-title").textContent = meta.title;
       var sub = document.getElementById("note-sub");
       if (meta.subtitle) { sub.textContent = meta.subtitle; sub.hidden = false; }
@@ -400,18 +484,35 @@
 
       topbar([{ label: "讲义", href: "./" }, { label: meta.title }]);
 
-      return fetch(NOTES_DIR + art + ".md", { cache: "no-cache" })
-        .then(function (r) {
-          if (!r.ok) throw new Error("HTTP " + r.status + " — " + art + ".md");
-          return r.text();
-        })
-        .then(function (md) {
-          var res = renderArticle(md);
-          body.innerHTML = res.html;
-          renderToc(res.toc);
-          state.toc = res.toc;
-          watchHeadings();
-          return typeset(body).then(jumpToHash);
+      // 优先用发布时预渲染好的 HTML（公式已是 SVG，不需要 MathJax）；
+      // 拿不到才退回读 md、在浏览器里现场排版。
+      return fetch(NOTES_DIR + art + ".html", { cache: "no-cache" })
+        .then(function (r) { return r.ok ? r.text() : null; })
+        .then(function (html) {
+          if (html) {
+            body.innerHTML = html;
+            state.toc = renderTocFromDom();
+            watchHeadings();
+            jumpToHash();
+            if (RENDER_MODE) document.title = "READY";
+            return;
+          }
+          return fetch(NOTES_DIR + art + ".md", { cache: "no-cache" })
+            .then(function (r) {
+              if (!r.ok) throw new Error("HTTP " + r.status + " — " + art);
+              return r.text();
+            })
+            .then(function (md) {
+              var res = renderArticle(md);
+              body.innerHTML = res.html;
+              state.toc = renderToc(res.toc);
+              watchHeadings();
+              var done = RENDER_MODE ? typesetAll(body) : typesetProgressive(body);
+              return done.then(function () {
+                if (RENDER_MODE) document.title = "READY";
+                else jumpToHash();
+              });
+            });
         });
     }).catch(function (err) {
       body.innerHTML = '<div class="empty"><strong>讲义读取失败</strong>' +
