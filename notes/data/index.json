@@ -30,7 +30,17 @@
       "subtitle": "从热质说到经典热力学、刘维尔定理与微正则系综",
       "module": "热学",
       "date": "2026-08-16",
-      "order": 4
+      "order": 4,
+      "source": "Topic 1.md"
+    },
+    {
+      "id": "Topic_3",
+      "title": "专题三：Fourier 变换",
+      "subtitle": "为什么能分解、正逆变换与两个例子、力学与光学应用、离散 DFT",
+      "module": "数学方法",
+      "date": "2026-09-13",
+      "order": 5,
+      "source": "Topic 3‘’.md"
     }
   ]
 }

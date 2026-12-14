@@ -150,6 +150,27 @@ a:hover { border-bottom-color: var(--link); }
 }
 .nb-back:hover { color: var(--link); border: 0; }
 
+/* 讲义 PDF：作者自己排版后放到 notes/data/<id>.pdf，有就给下载，没有就写「整理中」 */
+.nb-pdf {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 4px 13px;
+  font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--ink-2);
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+}
+.nb-pdf:hover { color: var(--ink); border-color: var(--ink-2); }
+.nb-pdf.pending {
+  color: var(--ink-3);
+  border-style: dashed;
+  border-color: var(--rule-strong);
+  pointer-events: none;
+  cursor: default;
+}
+
 .nb-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 190px;

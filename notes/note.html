@@ -18,7 +18,9 @@ window.MathJax = {
     processEscapes: true,
     packages: { "[+]": ["ams", "boldsymbol", "physics", "bm"] },
     macros: {
-      dif: "\\,\\mathrm{d}"
+      dif: "\\,\\mathrm{d}",
+      // 讲义里作者自己的写法 \der{}{x}（微分算子），MathJax 默认不认识会渲染成红字
+      der: ["\\frac{\\mathrm{d}}{\\mathrm{d}#2}", 2]
     }
   },
   options: {
@@ -73,6 +75,9 @@ window.MathJax = {
         <h1 class="nb-note-title" id="note-title">正在加载…</h1>
         <p class="nb-note-sub" id="note-sub" hidden></p>
         <p class="nb-note-meta" id="note-meta"></p>
+        <!-- PDF 由作者自己排版后放进 notes/data/<id>.pdf；有文件才显示下载，
+             没有就显示「PDF 版整理中」（脚本会 HEAD 一下判断）。 -->
+        <a class="nb-pdf" id="note-pdf" hidden></a>
       </header>
 
       <article class="nb-prose" id="note-body">

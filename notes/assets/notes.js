@@ -452,6 +452,30 @@
     });
   }
 
+  /**
+   * PDF 按钮：notes/data/<id>.pdf 存在就给下载，否则显示「PDF 版整理中」。
+   * PDF 是作者自己排版后放进去的，站点不生成。
+   */
+  function setupPdfLink(art) {
+    var el = document.getElementById("note-pdf");
+    if (!el) return;
+    var href = NOTES_DIR + art + ".pdf";
+    fetch(href, { method: "HEAD", cache: "no-cache" })
+      .then(function (r) {
+        if (r.ok) {
+          el.href = href;
+          el.textContent = "下载 PDF";
+          el.classList.remove("pending");
+        } else {
+          el.textContent = "PDF 版整理中";
+          el.classList.add("pending");
+          el.removeAttribute("href");
+        }
+        el.hidden = false;
+      })
+      .catch(function () { el.hidden = true; });
+  }
+
   /** 跳地址栏 #节：渲染是异步的，必须在内容进 DOM 之后调用 */
   function jumpToHash() {
     var raw = location.hash.slice(1);
@@ -528,6 +552,8 @@
       if (meta.subtitle) { sub.textContent = meta.subtitle; sub.hidden = false; }
       var metaLine = document.getElementById("note-meta");
       if (metaLine) metaLine.textContent = [meta.module, meta.date].filter(Boolean).join(" · ");
+
+      setupPdfLink(art);
 
       topbar([{ label: "讲义", href: "./" }, { label: meta.title }]);
 
